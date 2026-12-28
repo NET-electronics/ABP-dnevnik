@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мој 24ч АБП Дневник</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 480px; margin: 10px auto; padding: 12px; background: #f4f7f6; }
+    h2 { text-align: center; color: #1b4f72; margin-bottom: 4px; }
+    .sub { text-align: center; font-size: 13px; color: #555; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button.cat { padding: 16px 8px; font-size: 14px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; background: #2e86c1; color: white; }
+    button.cat:active { transform: scale(0.96); background: #1b4f72; }
+    .sleep { background: #2874a6 !important; }
+    .symptom { background: #c0392b !important; }
+    .finish-btn { width: 100%; margin-top: 16px; padding: 14px; font-size: 16px; font-weight: bold; background: #27ae60; color: white; border: none; border-radius: 10px; }
+    #log { background: white; margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 14px; max-height: 180px; overflow-y: auto; }
+    .entry { border-bottom: 1px solid #eee; padding: 5px 0; display: flex; justify-content: space-between; }
+    #final-qr-box { display: none; text-align: center; background: white; padding: 18px; margin-top: 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    #final-qr { display: flex; justify-content: center; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <h2>24ч Дневник</h2>
+  <div class="sub">Пациент ID: <strong id="pid-label"></strong></div>
+
+  <div class="grid">
+    <button class="cat" onclick="addLog('Земав лек')">💊 Земав лек</button>
+    <button class="cat sleep" onclick="addLog('Легнав да спијам')">😴 Легнав да спијам</button>
+    <button class="cat sleep" onclick="addLog('Се разбудив')">☀️ Се разбудив</button>
+    <button class="cat" onclick="addLog('Физичка активност')">🏃 Физичка активност</button>
+    <button class="cat" onclick="addLog('Стрес / Нервоза')">⚡ Стрес / Нервоза</button>
+    <button class="cat" onclick="addLog('Оброк / Кафе')">☕ Оброк / Кафе</button>
+    <button class="cat" onclick="addLog('Приватна активност')">❤️ Приватна активност</button>
+    <button class="cat symptom" onclick="addLog('Симптом')">⚠️ Симптом</button>
+  </div>
+
+  <div id="log">
+    <strong>Забележани активности:</strong>
+    <div id="entries"></div>
+  </div>
+
+  <button class="finish-btn" onclick="showFinalQR()">✅ Заврши и прикажи QR за сестрата</button>
+
+  <div id="final-qr-box">
+    <h3>Покажете го овој QR код на сестрата</h3>
+    <div id="final-qr"></div>
+    <small style="color:#666;">Сите ваши кликови се спакувани безбедно во овој код.</small>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const patientId = params.get("id") || "NEPOZNAT";
+    document.getElementById("pid-label").innerText = patientId;
+
+    const storageKey = `abp_logs_${patientId}`;
+    let logs = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+    function renderLogs() {
+      const div = document.getElementById("entries");
+      div.innerHTML = logs.map((l, i) => 
+        `<div class="entry"><span><strong>${l.t}</strong> — ${l.a}</span> <span style="color:red;cursor:pointer;" onclick="removeLog(${i})">✖</span></div>`
+      ).join("");
+    }
+
+    function addLog(activity) {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 5);
+      logs.push({ t: timeStr, a: activity });
+      localStorage.setItem(storageKey, JSON.stringify(logs));
+      renderLogs();
+    }
+
+    function removeLog(index) {
+      logs.splice(index, 1);
+      localStorage.setItem(storageKey, JSON.stringify(logs));
+      renderLogs();
+    }
+
+    function showFinalQR() {
+      const payload = JSON.stringify({ id: patientId, e: logs });
+      document.getElementById("final-qr-box").style.display = "block";
+      document.getElementById("final-qr").innerHTML = "";
+      new QRCode(document.getElementById("final-qr"), { text: payload, width: 220, height: 220 });
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    renderLogs();
+  </script>
+</body>
+</html>
