@@ -14,7 +14,7 @@
     button.cat:active { transform: scale(0.96); background: #1b4f72; }
     .sleep { background: #2874a6 !important; }
     .symptom { background: #c0392b !important; }
-    .finish-btn { width: 100%; margin-top: 16px; padding: 14px; font-size: 16px; font-weight: bold; background: #27ae60; color: white; border: none; border-radius: 10px; }
+    .finish-btn { width: 100%; margin-top: 16px; padding: 14px; font-size: 16px; font-weight: bold; background: #27ae60; color: white; border: none; border-radius: 10px; cursor: pointer; }
     #log { background: white; margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 14px; max-height: 180px; overflow-y: auto; }
     .entry { border-bottom: 1px solid #eee; padding: 5px 0; display: flex; justify-content: space-between; }
     #final-qr-box { display: none; text-align: center; background: white; padding: 18px; margin-top: 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
@@ -26,14 +26,14 @@
   <div class="sub">Пациент ID: <strong id="pid-label"></strong></div>
 
   <div class="grid">
-    <button class="cat" onclick="addLog('Земав лек')">💊 Земав лек</button>
-    <button class="cat sleep" onclick="addLog('Легнав да спијам')">😴 Легнав да спијам</button>
-    <button class="cat sleep" onclick="addLog('Се разбудив')">☀️ Се разбудив</button>
-    <button class="cat" onclick="addLog('Физичка активност')">🏃 Физичка активност</button>
-    <button class="cat" onclick="addLog('Стрес / Нервоза')">⚡ Стрес / Нервоза</button>
-    <button class="cat" onclick="addLog('Оброк / Кафе')">☕ Оброк / Кафе</button>
-    <button class="cat" onclick="addLog('Приватна активност')">❤️ Приватна активност</button>
-    <button class="cat symptom" onclick="addLog('Симптом')">⚠️ Симптом</button>
+    <button class="cat" onclick="addLog('L', 'Земав лек')">💊 Земав лек</button>
+    <button class="cat sleep" onclick="addLog('S', 'Легнав да спијам')">😴 Легнав да спијам</button>
+    <button class="cat sleep" onclick="addLog('B', 'Се разбудив')">☀️ Се разбудив</button>
+    <button class="cat" onclick="addLog('F', 'Физичка активност')">🏃 Физичка активност</button>
+    <button class="cat" onclick="addLog('N', 'Стрес / Нервоза')">⚡ Стрес / Нервоза</button>
+    <button class="cat" onclick="addLog('O', 'Оброк / Кафе')">☕ Оброк / Кафе</button>
+    <button class="cat" onclick="addLog('P', 'Приватна активност')">❤️ Приватна активност</button>
+    <button class="cat symptom" onclick="addLog('X', 'Симптом')">⚠️ Симптом</button>
   </div>
 
   <div id="log">
@@ -64,10 +64,10 @@
       ).join("");
     }
 
-    function addLog(activity) {
+    function addLog(code, activityName) {
       const now = new Date();
       const timeStr = now.toTimeString().slice(0, 5);
-      logs.push({ t: timeStr, a: activity });
+      logs.push({ t: timeStr, c: code, a: activityName });
       localStorage.setItem(storageKey, JSON.stringify(logs));
       renderLogs();
     }
@@ -79,10 +79,18 @@
     }
 
     function showFinalQR() {
-      const payload = JSON.stringify({ id: patientId, e: logs });
+      // Во QR кодот одат само кратки латинични кодови (c) наместо кирилица, за да собере многу записи
+      const compactEvents = logs.map(l => ({ t: l.t, c: l.c }));
+      const payload = JSON.stringify({ id: patientId, e: compactEvents });
+
       document.getElementById("final-qr-box").style.display = "block";
       document.getElementById("final-qr").innerHTML = "";
-      new QRCode(document.getElementById("final-qr"), { text: payload, width: 220, height: 220 });
+      new QRCode(document.getElementById("final-qr"), {
+        text: payload,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
       window.scrollTo(0, document.body.scrollHeight);
     }
 
